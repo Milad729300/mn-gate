@@ -1,9 +1,13 @@
 {
-  "name": "milad-net-gate-render",
-  "version": "1.0.0",
+  "name": "milad-net-gate",
+  "version": "2.0.0",
   "private": true,
+  "description": "VLESS-WS gate: Xray-core + Caddy (Go data path), Node control plane for D1 quotas",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "ws": "^8.18.0" }
+  "scripts": {
+    "postinstall": "sh setup.sh",
+    "build": "sh setup.sh",
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=20" }
 }

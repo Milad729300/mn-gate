@@ -1,0 +1,55 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	log {
+		level ERROR
+	}
+	servers {
+		protocols h1
+		timeouts {
+			idle 5m
+		}
+	}
+}
+
+:{$PORT:10000} {
+	route {
+		# VLESS-WS -> Xray (Go to Go; no buffering)
+		@ws path {$WS_PATH:/gate} {$WS_PATH:/gate}/*
+		reverse_proxy @ws 127.0.0.1:{$XRAY_PORT:10001} {
+			flush_interval -1
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+			stream_timeout 24h
+			stream_close_delay 0
+			transport http {
+				keepalive off
+				read_buffer 64KiB
+				write_buffer 64KiB
+			}
+		}
+
+		respond /healthz "ok" 200
+
+		# quota API + subscriptions -> mn-db worker (D1)
+		@api path /api/* /sub/*
+		reverse_proxy @api {$API_URL} {
+			header_up Host {upstream_hostport}
+			header_up -Cf-Connecting-Ip
+			header_up -Cf-Ipcountry
+			header_up -Cf-Ray
+			header_up -Cf-Visitor
+			header_up -Cdn-Loop
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+			header_up -X-Meter-Key
+			header_up -True-Client-Ip
+		}
+
+		header Content-Type "text/html; charset=utf-8"
+		respond "<!doctype html><meta charset=utf-8><title>OK</title><p style=font-family:system-ui>OK</p>" 200
+	}
+}
